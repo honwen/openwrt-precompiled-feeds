@@ -7,8 +7,8 @@
 
 include $(TOPDIR)/rules.mk
 
-PKG_VERSION:=0.72.0
-PKG_RELEASE:=20261109
+PKG_VERSION:=0.72.1
+PKG_RELEASE:=20261212
 PKG_MAINTAINER:=honwen <https://github.com/honwen>
 
 PKG_NAME:=frpc

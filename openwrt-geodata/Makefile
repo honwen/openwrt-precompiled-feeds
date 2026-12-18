@@ -8,8 +8,8 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=geodata
-PKG_VERSION:=202611282203
-PKG_RELEASE:=20261129
+PKG_VERSION:=202612172205
+PKG_RELEASE:=20261218
 PKG_MAINTAINER:=honwen <https://github.com/honwen>
 
 PKG_LICENSE:=CC-BY-SA-4.0 MIT
@@ -24,7 +24,7 @@ define Download/geoip
   URL:=https://github.com/Loyalsoldier/v2ray-rules-dat/releases/download/$(GEOIP_VER)/
   URL_FILE:=geoip.dat
   FILE:=$(GEOIP_FILE)
-  HASH:=9dc8e7de8db8300ce27b606f4a30632265713d2f33bcc568c0d2c44c825c8687
+  HASH:=ccffaf79d3d76e0474ebdf5c9abc33cd6912f68a22898abddf32c8c063f0eeef
 endef
 
 GEOSITE_VER:=$(PKG_VERSION)
@@ -33,7 +33,7 @@ define Download/geosite
   URL:=https://github.com/Loyalsoldier/v2ray-rules-dat/releases/download/$(GEOSITE_VER)/
   URL_FILE:=geosite.dat
   FILE:=$(GEOSITE_FILE)
-  HASH:=ab24865c8467b7be639e9f220c6a8a9e528ae29dbcb53e53ab22915aed312bc6
+  HASH:=3074cfdfdfd12cde82245f4de14cc1ffc12cdec8e677e056a7f3aa33c12daabe
 endef
 
 define Package/geodata

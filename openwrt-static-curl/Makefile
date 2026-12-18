@@ -8,8 +8,8 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=static-curl
-PKG_VERSION:=8.23.0-1
-PKG_RELEASE:=20261022
+PKG_VERSION:=8.24.0
+PKG_RELEASE:=20261212
 PKG_MAINTAINER:=honwen <https://github.com/honwen>
 
 # OpenWrt ARCH: arm, aarch64, i386, x86_64, mips, mipsel, mips64, mips64el

@@ -7,8 +7,8 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=doggo
-PKG_VERSION:=2026-10-25
-PKG_RELEASE:=1.4.2
+PKG_VERSION:=2026-12-17
+PKG_RELEASE:=1.5.0
 PKG_MAINTAINER:=honwen <https://github.com/honwen>
 
 PKG_ARCH:=$(ARCH)
