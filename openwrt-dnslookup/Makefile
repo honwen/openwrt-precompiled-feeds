@@ -7,8 +7,10 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=dnslookup
-PKG_VERSION:=2026-06-01
-PKG_RELEASE:=1.12.0
+PKG_SOURCE_DATE:=2026-06-01
+PKG_UPSTREAM_VERSION:=1.12.0
+PKG_VERSION:=$(subst -,.,$(PKG_SOURCE_DATE)).$(subst -,.,$(PKG_UPSTREAM_VERSION))
+PKG_RELEASE:=1
 PKG_MAINTAINER:=honwen <https://github.com/honwen>
 
 # OpenWrt ARCH: arm, aarch64, i386, x86_64, mips, mipsel
@@ -30,9 +32,9 @@ ifeq ($(ARCH),aarch64)
 	PKG_ARCH:=arm64
 endif
 
-PKG_SOURCE:=$(PKG_NAME)-linux-$(PKG_ARCH)-v$(PKG_RELEASE).tar.gz
-PKG_SOURCE_URL:=https://github.com/ameshkov/dnslookup/releases/download/v$(PKG_RELEASE)/
-PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_RELEASE)
+PKG_SOURCE:=$(PKG_NAME)-linux-$(PKG_ARCH)-v$(PKG_UPSTREAM_VERSION).tar.gz
+PKG_SOURCE_URL:=https://github.com/ameshkov/dnslookup/releases/download/v$(PKG_UPSTREAM_VERSION)/
+PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_UPSTREAM_VERSION)
 PKG_HASH:=skip
 
 include $(INCLUDE_DIR)/package.mk

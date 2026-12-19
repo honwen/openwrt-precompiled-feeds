@@ -8,7 +8,8 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=clash
-PKG_VERSION:=1.19.35
+PKG_UPSTREAM_VERSION:=1.19.35
+PKG_VERSION:=$(subst -,.,$(PKG_UPSTREAM_VERSION))
 PKG_RELEASE:=20261212
 PKG_MAINTAINER:=honwen <https://github.com/honwen>
 
@@ -40,9 +41,9 @@ ifeq ($(ARCH),aarch64)
 	PKG_ARCH:=armv8
 endif
 
-PKG_SOURCE:=mihomo-linux-$(PKG_ARCH)-v$(PKG_VERSION).gz
-PKG_SOURCE_URL:=https://github.com/MetaCubeX/mihomo/releases/download/v$(PKG_VERSION)/
-PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)
+PKG_SOURCE:=mihomo-linux-$(PKG_ARCH)-v$(PKG_UPSTREAM_VERSION).gz
+PKG_SOURCE_URL:=https://github.com/MetaCubeX/mihomo/releases/download/v$(PKG_UPSTREAM_VERSION)/
+PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_UPSTREAM_VERSION)
 PKG_HASH:=skip
 
 include $(INCLUDE_DIR)/package.mk
@@ -60,7 +61,7 @@ endef
 
 define Build/Prepare
 	gunzip -c $(DL_DIR)/$(PKG_SOURCE) >$(PKG_BUILD_DIR)/mihomo
-	mv $(DL_DIR)/$(PKG_SOURCE) $(DL_DIR)/mihomo-linux-$(PKG_ARCH)-$(PKG_VERSION)-$(PKG_RELEASE).gz
+	mv $(DL_DIR)/$(PKG_SOURCE) $(DL_DIR)/mihomo-linux-$(PKG_ARCH)-$(PKG_UPSTREAM_VERSION)-$(PKG_RELEASE).gz
 endef
 
 define Build/Compile

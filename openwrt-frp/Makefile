@@ -7,7 +7,8 @@
 
 include $(TOPDIR)/rules.mk
 
-PKG_VERSION:=0.72.1
+PKG_UPSTREAM_VERSION:=0.72.1
+PKG_VERSION:=$(subst -,.,$(PKG_UPSTREAM_VERSION))
 PKG_RELEASE:=20261212
 PKG_MAINTAINER:=honwen <https://github.com/honwen>
 
@@ -29,9 +30,9 @@ ifeq ($(ARCH),x86_64)
 	PKG_ARCH:=amd64
 endif
 
-PKG_SOURCE:=frp_$(PKG_VERSION)_linux_$(PKG_ARCH).tar.gz
-PKG_SOURCE_URL:=https://github.com/fatedier/frp/releases/download/v$(PKG_VERSION)/
-PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)
+PKG_SOURCE:=frp_$(PKG_UPSTREAM_VERSION)_linux_$(PKG_ARCH).tar.gz
+PKG_SOURCE_URL:=https://github.com/fatedier/frp/releases/download/v$(PKG_UPSTREAM_VERSION)/
+PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_UPSTREAM_VERSION)
 PKG_HASH:=skip
 
 include $(INCLUDE_DIR)/package.mk

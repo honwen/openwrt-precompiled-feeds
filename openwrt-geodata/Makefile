@@ -8,7 +8,8 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=geodata
-PKG_VERSION:=202612172205
+PKG_UPSTREAM_VERSION:=202612172205
+PKG_VERSION:=$(PKG_UPSTREAM_VERSION)
 PKG_RELEASE:=20261218
 PKG_MAINTAINER:=honwen <https://github.com/honwen>
 
@@ -18,7 +19,7 @@ PKG_LICENSE_FILES:=LICENSE
 include $(INCLUDE_DIR)/package.mk
 
 # 数据来自 Loyalsoldier/v2ray-rules-dat（geoip.dat + geosite.dat）
-GEOIP_VER:=$(PKG_VERSION)
+GEOIP_VER:=$(PKG_UPSTREAM_VERSION)
 GEOIP_FILE:=geoip.dat.$(GEOIP_VER)
 define Download/geoip
   URL:=https://github.com/Loyalsoldier/v2ray-rules-dat/releases/download/$(GEOIP_VER)/
@@ -27,7 +28,7 @@ define Download/geoip
   HASH:=ccffaf79d3d76e0474ebdf5c9abc33cd6912f68a22898abddf32c8c063f0eeef
 endef
 
-GEOSITE_VER:=$(PKG_VERSION)
+GEOSITE_VER:=$(PKG_UPSTREAM_VERSION)
 GEOSITE_FILE:=geosite.dat.$(GEOSITE_VER)
 define Download/geosite
   URL:=https://github.com/Loyalsoldier/v2ray-rules-dat/releases/download/$(GEOSITE_VER)/

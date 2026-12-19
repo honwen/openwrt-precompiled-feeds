@@ -8,7 +8,8 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=sing-box
-PKG_VERSION:=1.14.10
+PKG_UPSTREAM_VERSION:=1.14.10
+PKG_VERSION:=$(subst -,.,$(PKG_UPSTREAM_VERSION))
 PKG_RELEASE:=20261218
 PKG_MAINTAINER:=honwen <https://github.com/honwen>
 
@@ -34,9 +35,9 @@ ifeq ($(ARCH),aarch64)
 	PKG_ARCH:=arm64
 endif
 
-PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION)-linux-$(PKG_ARCH)-musl.tar.gz
-PKG_SOURCE_URL:=https://github.com/SagerNet/sing-box/releases/download/v$(PKG_VERSION)/
-PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)
+PKG_SOURCE:=$(PKG_NAME)-$(PKG_UPSTREAM_VERSION)-linux-$(PKG_ARCH)-musl.tar.gz
+PKG_SOURCE_URL:=https://github.com/SagerNet/sing-box/releases/download/v$(PKG_UPSTREAM_VERSION)/
+PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_UPSTREAM_VERSION)
 PKG_HASH:=skip
 
 include $(INCLUDE_DIR)/package.mk

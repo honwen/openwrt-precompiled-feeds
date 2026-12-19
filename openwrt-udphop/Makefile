@@ -8,7 +8,8 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=udphop
-PKG_VERSION:=1.1.8
+PKG_UPSTREAM_VERSION:=1.1.8
+PKG_VERSION:=$(subst -,.,$(PKG_UPSTREAM_VERSION))
 PKG_RELEASE:=20261022
 PKG_MAINTAINER:=honwen <https://github.com/honwen>
 
@@ -21,8 +22,8 @@ ifeq ($(ARCH),aarch64)
 endif
 
 PKG_SOURCE:=$(PKG_NAME)-linux-musl-$(PKG_ARCH).tar.bz2
-PKG_SOURCE_URL:=https://github.com/cnbatch/udphop/releases/download/v$(PKG_VERSION)/
-PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)-$(ARCH)
+PKG_SOURCE_URL:=https://github.com/cnbatch/udphop/releases/download/v$(PKG_UPSTREAM_VERSION)/
+PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_UPSTREAM_VERSION)-$(ARCH)
 PKG_HASH:=skip
 
 include $(INCLUDE_DIR)/package.mk

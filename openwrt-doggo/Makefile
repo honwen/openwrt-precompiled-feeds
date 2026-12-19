@@ -7,8 +7,10 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=doggo
-PKG_VERSION:=2026-12-17
-PKG_RELEASE:=1.5.0
+PKG_SOURCE_DATE:=2026-12-17
+PKG_UPSTREAM_VERSION:=1.5.0
+PKG_VERSION:=$(subst -,.,$(PKG_SOURCE_DATE)).$(subst -,.,$(PKG_UPSTREAM_VERSION))
+PKG_RELEASE:=1
 PKG_MAINTAINER:=honwen <https://github.com/honwen>
 
 PKG_ARCH:=$(ARCH)
@@ -20,8 +22,8 @@ ifeq ($(ARCH),arm)
 endif
 
 PKG_SOURCE:=$(PKG_NAME)-linux-$(PKG_ARCH).tar.gz
-PKG_SOURCE_URL:=https://github.com/mr-karan/doggo/releases/download/v$(PKG_RELEASE)/
-PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_RELEASE)
+PKG_SOURCE_URL:=https://github.com/mr-karan/doggo/releases/download/v$(PKG_UPSTREAM_VERSION)/
+PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_UPSTREAM_VERSION)
 PKG_HASH:=skip
 
 include $(INCLUDE_DIR)/package.mk

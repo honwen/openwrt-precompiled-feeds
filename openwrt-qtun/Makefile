@@ -8,21 +8,22 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=qtun
-PKG_VERSION:=0.3.0
+PKG_UPSTREAM_VERSION:=0.3.0
+PKG_VERSION:=$(subst -,.,$(PKG_UPSTREAM_VERSION))
 PKG_RELEASE:=20261022
 PKG_MAINTAINER:=honwen <https://github.com/honwen>
 
-PKG_SOURCE:=qtun-$(ARCH)-unknown-linux-musl-v$(PKG_VERSION).zip
-PKG_SOURCE_URL:=https://github.com/shadowsocks/qtun/releases/download/v$(PKG_VERSION)/
-PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)-$(ARCH)
+PKG_SOURCE:=qtun-$(ARCH)-unknown-linux-musl-v$(PKG_UPSTREAM_VERSION).zip
+PKG_SOURCE_URL:=https://github.com/shadowsocks/qtun/releases/download/v$(PKG_UPSTREAM_VERSION)/
+PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_UPSTREAM_VERSION)-$(ARCH)
 PKG_HASH:=skip
 
 include $(INCLUDE_DIR)/package.mk
 
 define Build/Prepare
 	unzip -o -d $(PKG_BUILD_DIR)/ $(DL_DIR)/$(PKG_SOURCE)
-	tar -C $(PKG_BUILD_DIR)/ -Jxf $(PKG_BUILD_DIR)/qtun-v$(PKG_VERSION).$(ARCH)-unknown-linux-musl.tar.xz
-	rm -f $(PKG_BUILD_DIR)/qtun-v$(PKG_VERSION).$(ARCH)-unknown-linux-musl.tar.xz*
+	tar -C $(PKG_BUILD_DIR)/ -Jxf $(PKG_BUILD_DIR)/qtun-v$(PKG_UPSTREAM_VERSION).$(ARCH)-unknown-linux-musl.tar.xz
+	rm -f $(PKG_BUILD_DIR)/qtun-v$(PKG_UPSTREAM_VERSION).$(ARCH)-unknown-linux-musl.tar.xz*
 endef
 
 define Build/Compile

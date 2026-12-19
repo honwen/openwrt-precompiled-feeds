@@ -8,7 +8,8 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=kcptun
-PKG_VERSION:=1.2026.0321
+PKG_UPSTREAM_VERSION:=1.2026.0321
+PKG_VERSION:=$(subst -,.,$(PKG_UPSTREAM_VERSION))
 PKG_RELEASE:=20260321
 PKG_MAINTAINER:=honwen <https://github.com/honwen>
 
@@ -35,15 +36,15 @@ ifeq ($(ARCH),x86_64)
 endif
 
 PKG_SOURCE:=kcptun-linux-$(PKG_ARCH).tar.gz
-PKG_SOURCE_URL:=https://github.com/honwen/kcptun/releases/download/v$(PKG_VERSION)/
-PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)
+PKG_SOURCE_URL:=https://github.com/honwen/kcptun/releases/download/v$(PKG_UPSTREAM_VERSION)/
+PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_UPSTREAM_VERSION)
 PKG_HASH:=skip
 
 include $(INCLUDE_DIR)/package.mk
 
 define Build/Prepare
-	tar -C $(PKG_BUILD_DIR)/ -jxf $(DL_DIR)/$(PKG_SOURCE)
-	mv $(DL_DIR)/$(PKG_SOURCE) $(DL_DIR)/$(PKG_NAME)-linux-musl-$(PKG_VERSION)-$(PKG_RELEASE)-$(PKG_ARCH).tar.gz
+	tar -C $(PKG_BUILD_DIR)/ -zxf $(DL_DIR)/$(PKG_SOURCE)
+	mv $(DL_DIR)/$(PKG_SOURCE) $(DL_DIR)/$(PKG_NAME)-linux-musl-$(PKG_UPSTREAM_VERSION)-$(PKG_RELEASE)-$(PKG_ARCH).tar.gz
 endef
 
 define Build/Compile

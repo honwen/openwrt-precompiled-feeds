@@ -8,7 +8,8 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=static-curl
-PKG_VERSION:=8.24.0
+PKG_UPSTREAM_VERSION:=8.24.0
+PKG_VERSION:=$(subst -,.,$(PKG_UPSTREAM_VERSION))
 PKG_RELEASE:=20261212
 PKG_MAINTAINER:=honwen <https://github.com/honwen>
 
@@ -22,9 +23,9 @@ ifeq ($(ARCH),i386)
 	PKG_ARCH:=i686
 endif
 
-PKG_SOURCE:=curl-linux-$(PKG_ARCH)-musl-$(PKG_VERSION).tar.xz
-PKG_SOURCE_URL:=https://github.com/stunnel/static-curl/releases/download/$(PKG_VERSION)/
-PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_ARCH)-$(PKG_VERSION)
+PKG_SOURCE:=curl-linux-$(PKG_ARCH)-musl-$(PKG_UPSTREAM_VERSION).tar.xz
+PKG_SOURCE_URL:=https://github.com/stunnel/static-curl/releases/download/$(PKG_UPSTREAM_VERSION)/
+PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_ARCH)-$(PKG_UPSTREAM_VERSION)
 PKG_HASH:=skip
 
 include $(INCLUDE_DIR)/package.mk

@@ -8,7 +8,8 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=kcptube
-PKG_VERSION:=0.8.0
+PKG_UPSTREAM_VERSION:=0.8.0
+PKG_VERSION:=$(subst -,.,$(PKG_UPSTREAM_VERSION))
 PKG_RELEASE:=20260329
 PKG_MAINTAINER:=honwen <https://github.com/honwen>
 
@@ -18,15 +19,15 @@ ifeq ($(ARCH),x86_64)
 endif
 
 PKG_SOURCE:=$(PKG_NAME)-linux-musl-$(PKG_ARCH).tar.bz2
-PKG_SOURCE_URL:=https://github.com/cnbatch/kcptube/releases/download/v$(PKG_VERSION)/
-PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)-$(PKG_RELEASE)-$(ARCH)
+PKG_SOURCE_URL:=https://github.com/cnbatch/kcptube/releases/download/v$(PKG_UPSTREAM_VERSION)/
+PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_UPSTREAM_VERSION)-$(PKG_RELEASE)-$(ARCH)
 PKG_HASH:=skip
 
 include $(INCLUDE_DIR)/package.mk
 
 define Build/Prepare
 	tar -C $(PKG_BUILD_DIR)/ -jxf $(DL_DIR)/$(PKG_SOURCE)
-	mv $(DL_DIR)/$(PKG_SOURCE) $(DL_DIR)/$(PKG_NAME)-linux-musl-$(PKG_VERSION)-$(PKG_RELEASE)-$(PKG_ARCH).tar.gz
+	mv $(DL_DIR)/$(PKG_SOURCE) $(DL_DIR)/$(PKG_NAME)-linux-musl-$(PKG_UPSTREAM_VERSION)-$(PKG_RELEASE)-$(PKG_ARCH).tar.gz
 endef
 
 define Build/Compile

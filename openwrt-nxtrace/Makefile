@@ -8,7 +8,8 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=nxtrace
-PKG_VERSION:=1.7.7
+PKG_UPSTREAM_VERSION:=1.7.7
+PKG_VERSION:=$(subst -,.,$(PKG_UPSTREAM_VERSION))
 PKG_RELEASE:=20261212
 PKG_MAINTAINER:=honwen <https://github.com/honwen>
 
@@ -38,8 +39,8 @@ ifeq ($(ARCH),x86_64)
 endif
 
 PKG_SOURCE:=nexttrace_linux_$(PKG_ARCH)
-PKG_SOURCE_URL:=https://github.com/nxtrace/NTrace-core/releases/download/v$(PKG_VERSION)/
-PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_ARCH)-$(PKG_VERSION)
+PKG_SOURCE_URL:=https://github.com/nxtrace/NTrace-core/releases/download/v$(PKG_UPSTREAM_VERSION)/
+PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_ARCH)-$(PKG_UPSTREAM_VERSION)
 PKG_HASH:=skip
 
 include $(INCLUDE_DIR)/package.mk

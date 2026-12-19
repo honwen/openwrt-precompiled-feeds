@@ -10,7 +10,8 @@ include $(TOPDIR)/rules.mk
 PKG_NAME:=xray
 # PKG_VERSION:=1.8.16
 # PKG_RELEASE:=20240621
-PKG_VERSION:=26.11.9
+PKG_UPSTREAM_VERSION:=26.11.9
+PKG_VERSION:=$(subst -,.,$(PKG_UPSTREAM_VERSION))
 PKG_RELEASE:=20261111
 PKG_MAINTAINER:=honwen <https://github.com/honwen>
 
@@ -37,8 +38,8 @@ ifeq ($(ARCH),aarch64)
 endif
 
 PKG_SOURCE:=Xray-linux-$(PKG_ARCH).zip
-PKG_SOURCE_URL:=https://github.com/XTLS/Xray-core/releases/download/v$(PKG_VERSION)/
-PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)
+PKG_SOURCE_URL:=https://github.com/XTLS/Xray-core/releases/download/v$(PKG_UPSTREAM_VERSION)/
+PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_UPSTREAM_VERSION)
 PKG_HASH:=skip
 
 include $(INCLUDE_DIR)/package.mk
@@ -63,7 +64,7 @@ endef
 
 define Build/Prepare
 	unzip -o -d $(PKG_BUILD_DIR)/ $(DL_DIR)/$(PKG_SOURCE)
-	mv $(DL_DIR)/$(PKG_SOURCE) $(DL_DIR)/xray-linux-$(PKG_ARCH)-$(PKG_VERSION)-$(PKG_RELEASE).zip
+	mv $(DL_DIR)/$(PKG_SOURCE) $(DL_DIR)/xray-linux-$(PKG_ARCH)-$(PKG_UPSTREAM_VERSION)-$(PKG_RELEASE).zip
 endef
 
 define Build/Compile

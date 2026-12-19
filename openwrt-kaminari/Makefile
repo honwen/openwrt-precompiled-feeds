@@ -8,15 +8,16 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=kaminari
-PKG_VERSION:=0.6.1
+PKG_UPSTREAM_VERSION:=0.6.1
+PKG_VERSION:=$(subst -,.,$(PKG_UPSTREAM_VERSION))
 PKG_RELEASE:=20260609
 PKG_MAINTAINER:=honwen <https://github.com/honwen>
 
 # TODO: ARCH: mips, arm-musl
 
 PKG_SOURCE:=$(PKG_NAME)-$(ARCH)-unknown-linux-musl.tar.gz
-PKG_SOURCE_URL:=https://github.com/zephyrchien/kaminari/releases/download/v$(PKG_VERSION)/
-PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)-$(ARCH)
+PKG_SOURCE_URL:=https://github.com/zephyrchien/kaminari/releases/download/v$(PKG_UPSTREAM_VERSION)/
+PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_UPSTREAM_VERSION)-$(ARCH)
 PKG_HASH:=skip
 
 include $(INCLUDE_DIR)/package.mk
