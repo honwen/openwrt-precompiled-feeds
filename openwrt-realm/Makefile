@@ -8,8 +8,9 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=realm
-PKG_VERSION:=2.0.4
-PKG_RELEASE:=20220101
+PKG_UPSTREAM_VERSION:=2.9.6
+PKG_VERSION:=$(subst -,.,$(PKG_UPSTREAM_VERSION))
+PKG_RELEASE:=20261230
 
 # refer: https://github.com/honwen/openwrt-realm/commit/1c42f16ba56440bffd3560aa5d1c8305f5d9e1c5
 PKG_LIBC:=musl
@@ -22,9 +23,9 @@ ifeq ($(ARCH),arm)
   endif
 endif
 
-PKG_SOURCE:=realm-v$(PKG_VERSION).$(ARCH)-unknown-linux-$(PKG_LIBC).tar.gz
-PKG_SOURCE_URL:=https://github.com/honwen/realm/releases/download/v$(PKG_VERSION)/
-PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)/$(BUILD_VARIANT)/$(PKG_NAME)-$(PKG_VERSION)-$(PKG_RELEASE)
+PKG_SOURCE:=realm-v$(PKG_UPSTREAM_VERSION).$(ARCH)-unknown-linux-$(PKG_LIBC).tar.gz
+PKG_SOURCE_URL:=https://github.com/honwen/realm/releases/download/v$(PKG_UPSTREAM_VERSION)/
+PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)/$(BUILD_VARIANT)/$(PKG_NAME)-$(PKG_UPSTREAM_VERSION)-$(PKG_RELEASE)
 PKG_HASH:=skip
 
 include $(INCLUDE_DIR)/package.mk

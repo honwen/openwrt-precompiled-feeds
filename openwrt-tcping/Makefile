@@ -2,8 +2,10 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=tcping
-PKG_VERSION:=0.2.3
-PKG_RELEASE:=a3e9e7d5d7
+PKG_SOURCE_DATE:=2026-12-25
+PKG_UPSTREAM_VERSION:=0.3.1
+PKG_VERSION:=$(subst -,.,$(PKG_SOURCE_DATE)).$(subst -,.,$(PKG_UPSTREAM_VERSION))
+PKG_RELEASE:=1
 PKG_MAINTAINER:=honwen <https://github.com/honwen>
 
 # OpenWrt ARCH: arm, aarch64, i386, x86_64, mips, mipsel
@@ -25,9 +27,9 @@ ifeq ($(ARCH),aarch64)
 	PKG_ARCH:=arm64
 endif
 
-PKG_SOURCE:=$(PKG_NAME)-linux-$(PKG_ARCH)-v$(PKG_VERSION)@$(PKG_RELEASE).tar.gz
-PKG_SOURCE_URL:=https://github.com/honwen/tcping/releases/download/v$(PKG_VERSION)/
-PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)-$(PKG_RELEASE)
+PKG_SOURCE:=$(PKG_NAME)-linux-$(PKG_ARCH)-v$(PKG_UPSTREAM_VERSION).tar.gz
+PKG_SOURCE_URL:=https://github.com/cloverstd/tcping/releases/download/v$(PKG_UPSTREAM_VERSION)/
+PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_UPSTREAM_VERSION)
 PKG_HASH:=skip
 
 include $(INCLUDE_DIR)/package.mk
@@ -36,7 +38,7 @@ define Package/$(PKG_NAME)
 	SECTION:=net
 	CATEGORY:=Network
 	TITLE:=Ping over a TCP connection.
-	URL:=https://github.com/honwen/tcping
+	URL:=https://github.com/cloverstd/tcping
 endef
 
 define Package/$(PKG_NAME)/description

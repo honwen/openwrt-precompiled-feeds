@@ -144,7 +144,7 @@ load_locks
 # Usage: make_get_var <makefile> <varname>
 make_get_var() {
     local f="$1" var="$2"
-    grep -m1 "^${var}:=" "$f" 2>/dev/null | sed "s/^${var}:=//" | xargs
+    awk -F':=' -v key="$var" '$1 == key {print $2; exit}' "$f"
 }
 
 # Extract the GitHub owner/repo from a PKG_SOURCE_URL line.
@@ -167,19 +167,6 @@ make_get_github_repo() {
     echo "$raw_repo"
 }
 
-# Determine which variable (PKG_VERSION or PKG_RELEASE) is used as the upstream
-# version in PKG_SOURCE_URL. Returns "PKG_VERSION" or "PKG_RELEASE".
-make_get_version_var() {
-    local f="$1"
-    local url
-    url=$(grep -m1 '^PKG_SOURCE_URL:=' "$f" 2>/dev/null)
-    if echo "$url" | grep -q '\$(PKG_RELEASE)'; then
-        echo "PKG_RELEASE"
-    else
-        echo "PKG_VERSION"
-    fi
-}
-
 # ─── release tag cache ────────────────────────────────────────────────────────
 # All release-like tags for a repo, newest first, with any leading 'v'/'V'
 # stripped. One `git ls-remote` per repo (no API rate limit).
@@ -194,7 +181,7 @@ load_tags() {
         | sed -n 's|.*refs/tags/||p' \
         | sed 's|\^{}||' \
         | grep -vE 'rc|alpha|beta|dev|pre|canary|nightly|not-quite|test|experimental|unstable|draft' \
-        | grep -E '^[vV]?[0-9]' \
+        | grep -E '^[vV]?[0-9]+([.][0-9]+)*(-[0-9]+)?$' \
         | sed 's|^[vV]||' \
         | sort -Vu | tac || true)
 }
@@ -279,18 +266,30 @@ probe_url() {
     esac
 }
 
-# Resolve a concrete download URL for <version> from PKG_SOURCE_URL and
-# PKG_SOURCE, substituting the Makefile variables used by this feed.
-# Returns 1 if the URL cannot be constructed, e.g. because the file name
-# embeds a per-release commit hash (gost-plugin, tcping, pingtunnel) or an
-# unknown variable.
+# Some assets embed a short commit ID. Resolve annotated tags to their commit.
+asset_revision() {
+    local f="$1" ver="$2" current revision repo commit
+    revision=$(make_get_var "$f" PKG_SOURCE_VERSION)
+    [[ -n "$revision" ]] || return 0
+    current=$(make_get_var "$f" PKG_UPSTREAM_VERSION)
+    if [[ "$ver" == "$current" ]]; then
+        echo "$revision"
+        return 0
+    fi
+    repo=$(make_get_github_repo "$f")
+    commit=$(git ls-remote --tags "https://github.com/$repo.git" \
+        "refs/tags/v$ver" "refs/tags/v$ver^{}" 2>/dev/null |
+        awk '$2 ~ /\^\{\}$/ {peeled=$1} NR==1 {first=$1} END {print peeled ? peeled : first}')
+    [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || return 1
+    echo "${commit:0:${#revision}}"
+}
+
+# Resolve the source URL using the raw upstream version, never the package version.
 make_download_url() {
-    local f="$1" upstream_var="$2" ver="$3"
-    local pkg_version pkg_release pkg_name pkg_arch pkg_libc arch
+    local f="$1" ver="$2" revision="${3:-}"
+    local pkg_name pkg_arch pkg_libc arch
     local url_tmpl src_tmpl out ph
 
-    pkg_version=$(make_get_var "$f" "PKG_VERSION")
-    pkg_release=$(make_get_var "$f" "PKG_RELEASE")
     pkg_name=$(make_get_var "$f" "PKG_NAME")
     pkg_arch=$(make_get_var "$f" "PKG_ARCH")
     pkg_libc=$(make_get_var "$f" "PKG_LIBC")
@@ -298,17 +297,6 @@ make_download_url() {
     src_tmpl=$(make_get_var "$f" "PKG_SOURCE")
 
     [[ -z "$url_tmpl" || -z "$src_tmpl" ]] && return 1
-
-    if [[ "$upstream_var" == "PKG_RELEASE" ]]; then
-        pkg_release="$ver"
-    else
-        # A commit hash in the file name changes with every release, so the
-        # current value says nothing about a future tag.
-        if [[ "$src_tmpl" == *'$(PKG_RELEASE)'* && ! "$pkg_release" =~ ^[0-9]{8}$ ]]; then
-            return 1
-        fi
-        pkg_version="$ver"
-    fi
 
     # Pick a representative architecture: x86_64 maps to amd64 / x64 / 64
     # depending on the upstream naming, so read the mapping from the Makefile.
@@ -328,8 +316,8 @@ make_download_url() {
     pkg_libc="${pkg_libc:-musl}"
 
     out="${url_tmpl}${src_tmpl}"
-    ph='$(PKG_VERSION)'; out="${out//$ph/$pkg_version}"
-    ph='$(PKG_RELEASE)'; out="${out//$ph/$pkg_release}"
+    ph='$(PKG_UPSTREAM_VERSION)'; out="${out//$ph/$ver}"
+    ph='$(PKG_SOURCE_VERSION)'; out="${out//$ph/$revision}"
     ph='$(PKG_NAME)';    out="${out//$ph/$pkg_name}"
     ph='$(PKG_ARCH)';    out="${out//$ph/$pkg_arch}"
     ph='$(ARCH)';        out="${out//$ph/$arch}"
@@ -344,9 +332,10 @@ make_download_url() {
 # Verify that <version> has a downloadable asset. Probe contract:
 # 0 = exists, 1 = missing, 2 = cannot verify.
 probe_download_url() {
-    local f="$1" upstream_var="$2" ver="$3"
+    local f="$1" ver="$2"
     local url
-    url=$(make_download_url "$f" "$upstream_var" "$ver") || return 2
+    PROBED_REVISION=$(asset_revision "$f" "$ver") || return 2
+    url=$(make_download_url "$f" "$ver" "$PROBED_REVISION") || return 2
     probe_url "$url"
 }
 
@@ -357,6 +346,7 @@ probe_download_url() {
 LT_TAG=""
 LT_SKIPPED=""
 LT_UNVERIFIED=0
+PROBED_REVISION=""
 
 latest_tag_with_probe() {
     local owner_repo="$1"; shift
@@ -413,9 +403,8 @@ process_makefile() {
     pkg_dir="$(basename "$dir")"
 
     # Parse Makefile
-    local pkg_name upstream_var current_ver github_repo
+    local pkg_name current_ver github_repo
     pkg_name=$(make_get_var "$mf" "PKG_NAME")
-    upstream_var=$(make_get_version_var "$mf")
     github_repo=$(make_get_github_repo "$mf")
 
     if [[ -z "$pkg_name" ]]; then
@@ -427,14 +416,9 @@ process_makefile() {
         return 1
     fi
 
-    if [[ "$upstream_var" == "PKG_RELEASE" ]]; then
-        current_ver=$(make_get_var "$mf" "PKG_RELEASE")
-    else
-        current_ver=$(make_get_var "$mf" "PKG_VERSION")
-    fi
-
+    current_ver=$(make_get_var "$mf" PKG_UPSTREAM_VERSION)
     if [[ -z "$current_ver" ]]; then
-        echo -e "  ${YELLOW}skip${NC}  ${pkg_dir} (${pkg_name}): ${upstream_var} not found"
+        echo -e "  ${YELLOW}skip${NC}  ${pkg_dir} (${pkg_name}): PKG_UPSTREAM_VERSION not found"
         return 1
     fi
 
@@ -448,13 +432,15 @@ process_makefile() {
 
     # Find the newest release that actually has a downloadable asset. A tag
     # can exist while its assets are unpublished (bad case: nxtrace v1.7.5).
-    latest_tag_with_probe "$github_repo" probe_download_url "$mf" "$upstream_var"
-    local latest_ver="$LT_TAG"
+    PROBED_REVISION=""
+    latest_tag_with_probe "$github_repo" probe_download_url "$mf"
+    # Keep the exact commit used in the successful URL probe.
+    local latest_ver="$LT_TAG" latest_revision="$PROBED_REVISION"
 
     if [[ -z "$latest_ver" ]]; then
         echo -e "  ${RED}fail${NC}  ${pkg_dir} (${pkg_name}): no downloadable release asset found  [${github_repo}]"
         local sample_url
-        sample_url=$(make_download_url "$mf" "$upstream_var" "$LT_SKIPPED") || sample_url=""
+        sample_url=$(make_download_url "$mf" "$LT_SKIPPED" "$latest_revision") || sample_url=""
         [[ -n "$sample_url" ]] && echo -e "         -> expected (404): ${sample_url}"
         return 1
     fi
@@ -462,7 +448,7 @@ process_makefile() {
     # Also check the version currently pinned in the Makefile; a missing asset
     # means the package cannot currently be built.
     local cur_rc=0
-    probe_download_url "$mf" "$upstream_var" "$current_ver" || cur_rc=$?
+    probe_download_url "$mf" "$current_ver" || cur_rc=$?
 
     if [[ -n "$LT_SKIPPED" && "$LT_SKIPPED" != "$current_ver" ]]; then
         echo -e "  ${YELLOW}note${NC}  ${pkg_dir} (${pkg_name}): ${LT_SKIPPED} has no downloadable asset; newest published is ${latest_ver}"
@@ -476,7 +462,7 @@ process_makefile() {
         fi
 
         if $DO_UPDATE; then
-            apply_update "$dir" "$mf" "$upstream_var" "$current_ver" "$latest_ver" "$pkg_name" "$github_repo"
+            apply_update "$dir" "$mf" "$current_ver" "$latest_ver" "$pkg_name" "$github_repo" "$latest_revision" || return 1
         fi
         return 2
     fi
@@ -492,22 +478,26 @@ process_makefile() {
 
 # ─── apply update to Makefile ──────────────────────────────────────────────────
 apply_update() {
-    local dir="$1" mf="$2" upstream_var="$3" old_ver="$4" new_ver="$5"
-    local pkg_name="$6" github_repo="$7"
-
-    # Update the upstream version line
-    sed -i "s/^\(${upstream_var}:=\).*/\1${new_ver}/" "$mf"
-
-    # Update the date-stamp variable
-    if [[ "$upstream_var" == "PKG_RELEASE" ]]; then
-        # PKG_RELEASE is the upstream version; PKG_VERSION is the date stamp
-        sed -i "s/^\(PKG_VERSION:=\).*/\1${TODAY_DASH}/" "$mf"
-    else
-        # PKG_VERSION is the upstream version; PKG_RELEASE is the date stamp
-        sed -i "s/^\(PKG_RELEASE:=\).*/\1${TODAY}/" "$mf"
+    local dir="$1" mf="$2" old_ver="$3" new_ver="$4"
+    local pkg_name="$5" github_repo="$6" revision="$7"
+    if [[ ! "$new_ver" =~ ^[0-9]+(\.[0-9]+)*(-[0-9]+)?$ ]] ||
+       [[ "$pkg_name" == zoro && ! "$new_ver" =~ ^[0-9]{8}$ ]]; then
+        echo -e "         -> ${RED}invalid upstream version${NC}: $new_ver"
+        return 1
     fi
 
-    echo -e "         -> updated ${upstream_var} to ${new_ver}, date stamp to current"
+    if grep -q '^PKG_SOURCE_VERSION:=' "$mf" && [[ -z "$revision" || "$LT_UNVERIFIED" == 1 ]]; then
+        echo -e "         -> ${RED}cannot verify the commit and asset for v$new_ver${NC}"
+        return 1
+    fi
+
+    # Only date-based revision numbers advance with the release. Keep -r1
+    # and computed revisions intact, and never overwrite the version formula.
+    sed -i -E -e "s/^PKG_UPSTREAM_VERSION:=.*/PKG_UPSTREAM_VERSION:=$new_ver/" \
+              -e "s/^PKG_RELEASE:=[0-9]{8}$/PKG_RELEASE:=$TODAY/" \
+              -e "s/^PKG_SOURCE_DATE:=.*/PKG_SOURCE_DATE:=$TODAY_DASH/" \
+              -e "s/^PKG_SOURCE_VERSION:=.*/PKG_SOURCE_VERSION:=$revision/" "$mf" || return 1
+    echo "         -> updated PKG_UPSTREAM_VERSION to $new_ver"
 
     if $DO_COMMIT; then
         commit_pkg_update "$dir" "$pkg_name" "$old_ver" "$new_ver" \
@@ -536,7 +526,7 @@ commit_pkg_update() {
 # ─── geodata: Download-based package (no PKG_SOURCE_URL) ──────────────────────
 # openwrt-geodata pulls geoip.dat / geosite.dat through `define Download/`
 # blocks, so the generic PKG_SOURCE_URL scan cannot see its upstream. The
-# release tag maps to PKG_VERSION, and both HASH values must be re-fetched from
+# release tag maps to PKG_UPSTREAM_VERSION, and both HASH values must be re-fetched from
 # the .sha256sum assets published next to each file, otherwise the build fails
 # with a hash mismatch.
 GEODATA_REPO="Loyalsoldier/v2ray-rules-dat"
@@ -554,15 +544,15 @@ refresh_download_hashes() {
         [[ -z "$file" ]] && continue
         hash=$(curl -sfL --connect-timeout 10 --max-time 60 \
             "${base_url}/${file}.sha256sum" 2>/dev/null | awk '{print $1}')
-        if [[ -z "$hash" ]]; then
-            echo -e "         -> ${YELLOW}warning: no sha256sum found for ${file}${NC}"
-            continue
+        if [[ ! "$hash" =~ ^[0-9a-fA-F]{64}$ ]]; then
+            echo -e "         -> ${RED}invalid sha256sum for ${file}${NC}"
+            return 1
         fi
         awk -v f="$file" -v h="$hash" '
             $0 ~ "^[[:space:]]*URL_FILE:=" f "$" { want=1; print; next }
             want && $0 ~ "^[[:space:]]*HASH:=" { sub(/HASH:=.*/, "HASH:=" h); want=0; print; next }
             { print }
-        ' "$mf" > "${mf}.tmp" && mv "${mf}.tmp" "$mf"
+        ' "$mf" > "${mf}.tmp" && mv "${mf}.tmp" "$mf" || return 1
         echo -e "         -> ${file} HASH -> ${hash:0:16}..."
     done < <(sed -n 's/^[[:space:]]*URL_FILE:=//p' "$mf")
 }
@@ -575,10 +565,10 @@ process_geodata() {
 
     local pkg_name current_ver latest_ver
     pkg_name=$(make_get_var "$mf" "PKG_NAME")
-    current_ver=$(make_get_var "$mf" "PKG_VERSION")
+    current_ver=$(make_get_var "$mf" "PKG_UPSTREAM_VERSION")
 
     if [[ -z "$pkg_name" || -z "$current_ver" ]]; then
-        echo -e "  ${YELLOW}skip${NC}  ${pkg_dir}: PKG_NAME or PKG_VERSION not found"
+        echo -e "  ${YELLOW}skip${NC}  ${pkg_dir}: PKG_NAME or PKG_UPSTREAM_VERSION not found"
         return 1
     fi
 
@@ -610,11 +600,17 @@ process_geodata() {
         echo -e "  ${GREEN}UPDATE${NC} ${pkg_dir} (${pkg_name}): ${current_ver} -> ${BOLD}${latest_ver}${NC}  [${GEODATA_REPO}]"
 
         if $DO_UPDATE; then
-            sed -i "s/^\(PKG_VERSION:=\).*/\1${latest_ver}/" "$mf"
-            sed -i "s/^\(PKG_RELEASE:=\).*/\1${TODAY}/" "$mf"
-            echo -e "         -> updated PKG_VERSION to ${latest_ver}, PKG_RELEASE to ${TODAY}"
-            refresh_download_hashes "$mf" \
-                "https://github.com/${GEODATA_REPO}/releases/download/${latest_ver}"
+            [[ "$latest_ver" =~ ^[0-9]+$ ]] || return 1
+            local candidate
+            candidate=$(mktemp "${mf}.XXXXXX") || return 1
+            if ! sed -e "s/^PKG_UPSTREAM_VERSION:=.*/PKG_UPSTREAM_VERSION:=$latest_ver/" \
+                     -e "s/^PKG_RELEASE:=.*/PKG_RELEASE:=$TODAY/" "$mf" > "$candidate" ||
+               ! refresh_download_hashes "$candidate" "https://github.com/${GEODATA_REPO}/releases/download/${latest_ver}"; then
+                rm -f "$candidate" "$candidate.tmp"
+                return 1
+            fi
+            chmod --reference="$mf" "$candidate" && mv "$candidate" "$mf" || return 1
+            echo -e "         -> updated PKG_UPSTREAM_VERSION to ${latest_ver}, PKG_RELEASE to ${TODAY}"
             if $DO_COMMIT; then
                 commit_pkg_update "$dir" "$pkg_name" "$current_ver" "$latest_ver" \
                     "https://github.com/${GEODATA_REPO}/releases/tag/${latest_ver}"

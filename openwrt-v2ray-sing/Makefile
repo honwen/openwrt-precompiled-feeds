@@ -8,7 +8,8 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=v2ray-sing
-PKG_VERSION:=5.0.16
+PKG_UPSTREAM_VERSION:=5.0.16
+PKG_VERSION:=$(subst -,.,$(PKG_UPSTREAM_VERSION))
 PKG_RELEASE:=20220627
 PKG_MAINTAINER:=honwen <https://github.com/honwen>
 
@@ -35,8 +36,8 @@ ifeq ($(ARCH),aarch64)
 endif
 
 PKG_SOURCE:=v2ray-linux-$(PKG_ARCH).zip
-PKG_SOURCE_URL:=https://github.com/SagerNet/v2ray-core/releases/download/v$(PKG_VERSION)/
-PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)
+PKG_SOURCE_URL:=https://github.com/SagerNet/v2ray-core/releases/download/v$(PKG_UPSTREAM_VERSION)/
+PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_UPSTREAM_VERSION)
 PKG_HASH:=skip
 
 include $(INCLUDE_DIR)/package.mk
@@ -54,7 +55,7 @@ endef
 
 define Build/Prepare
 	unzip -o -d $(PKG_BUILD_DIR)/ $(DL_DIR)/$(PKG_SOURCE)
-	mv $(DL_DIR)/$(PKG_SOURCE) $(DL_DIR)/v2ray-linux-$(PKG_ARCH)-$(PKG_VERSION)-$(PKG_RELEASE).zip
+	mv $(DL_DIR)/$(PKG_SOURCE) $(DL_DIR)/v2ray-linux-$(PKG_ARCH)-$(PKG_UPSTREAM_VERSION)-$(PKG_RELEASE).zip
 endef
 
 define Build/Compile
